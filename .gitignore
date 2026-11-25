@@ -1,0 +1,8 @@
+*-backups/
+*.kicad_prl
+*.lck
+fp-info-cache
+_autosave-*
+*.rpt
+production/gerbers/
+__pycache__/
