@@ -111,7 +111,7 @@
 				)
 			)
 		)
-		(property "Value" "eMMC_BGA153"
+		(property "Value" "SDINBDG4-32G"
 			(at 0 7.5 90)
 			(layer "F.Fab")
 			(uuid "d937f611-f689-4dc3-ad59-533a8c279f2b")
@@ -156,7 +156,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2830394"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
@@ -168,7 +168,7 @@
 				)
 			)
 		)
-		(property "MPN" "any JEDEC eMMC 5.x 153-ball 11.5x13 (e.g. KLMAG1JETD-B041)"
+		(property "MPN" "SanDisk SDINBDG4-32G"
 			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)

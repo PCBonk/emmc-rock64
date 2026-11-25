@@ -164,8 +164,8 @@ class Builder:
     def place(self):
         # eMMC on top, rotated so the empty BGA columns (11-14) sit under the connector
         self.u1 = self.footprint(os.path.join(ROOT, "lib", "emmc-rock64.pretty"), "LFBGA-153_11.5x13mm_P0.5mm_JLC",
-                                 "U1", "eMMC_BGA153", 0, 0, 90, nick="emmc-rock64", lcsc="",
-                                 mpn="any JEDEC eMMC 5.x 153-ball 11.5x13 (e.g. KLMAG1JETD-B041)")
+                                 "U1", "SDINBDG4-32G", 0, 0, 90, nick="emmc-rock64", lcsc="C2830394",
+                                 mpn="SanDisk SDINBDG4-32G")
         # connector on the bottom: pins 1-17 on the inner row (module body lies on the
         # pin 1-17 side of the host plug, as on the ODROID/ROCK64 hosts)
         lib = os.path.join(ROOT, "lib", "emmc-rock64.pretty")

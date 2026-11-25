@@ -200,8 +200,8 @@ def main():
     ux, uy = 50 * G / 2, 40 * G / 2
     ux, uy = round(ux / G) * G, round(uy / G) * G
     emmc_pins = pin_positions(emmc_def)
-    sch.symbol(f"{PROJECT}:eMMC_BGA153", "U1", "eMMC_BGA153", ux, uy, FP_EMMC, list(emmc_pins),
-               {"LCSC": "", "MPN": "any JEDEC eMMC 5.x 153-ball 11.5x13 (e.g. KLMAG1JETD-B041)"},
+    sch.symbol(f"{PROJECT}:eMMC_BGA153", "U1", "SDINBDG4-32G", ux, uy, FP_EMMC, list(emmc_pins),
+               {"LCSC": "C2830394", "MPN": "SanDisk SDINBDG4-32G"},
                ref_at=(-12.7, -31.75), val_at=(-5, -31.75))
     netof = {b: net for b, _, net, _ in EMMC_SIGNALS}
     for _, net, balls in EMMC_POWER:

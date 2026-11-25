@@ -10,7 +10,7 @@ vedi `docs/reference-oshpark.png`).
 
 ## Caratteristiche
 
-- **Flash**: eMMC JEDEC 5.x, FBGA-153 11.5×13 mm, passo 0.5 mm (es. Samsung KLMAG1JETD-B041)
+- **Flash**: SanDisk **SDINBDG4-32G** (eMMC 5.1, 32 GB, BGA-153 11.5×13 mm, LCSC C2830394). Va bene qualsiasi eMMC JEDEC 153-ball 11.5×13.
 - **Connettore**: LS Mtron **GB042-34S-H10** (B2B 0.4 mm, 34 pin, altezza accoppiata 1.0 mm)
 - **PCB**: 13.0 × 11.75 mm, **6 strati**, 0.8 mm
   - F.Cu: BGA · In1: GND · In2: segnali + GND · In3: piano VCCQ 1V8 · In4: piano VCC 3V3 · B.Cu: connettore, passivi, segnali
@@ -68,6 +68,7 @@ progetto open-source *USB3-Emmc-Reader*, ball map JEDEC 153-ball.
    - Mark on PCB: **Remove Mark** (non c'è spazio per il numero d'ordine)
 3. Assemblaggio (opzionale): `production/bom-jlcpcb.csv` + `production/cpl-jlcpcb.csv`.
    - BGA sul top, connettore e passivi sul bottom → assemblaggio **doppia faccia**.
+   - La eMMC SDINBDG4-32G (C2830394) è montabile da JLC (extended part).
    - Il connettore GB042-34S-H10 **non è a magazzino LCSC**: va fornito/saldato a parte
      (AliExpress / ricambi ODROID). Controllare le rotazioni nell'anteprima CPL di JLC.
 
