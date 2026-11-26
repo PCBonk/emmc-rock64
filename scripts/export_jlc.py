@@ -18,7 +18,7 @@ SCH = os.path.join(ROOT, "emmc-rock64.kicad_sch")
 OUT = os.path.join(ROOT, "production")
 GERB = os.path.join(OUT, "gerbers")
 
-LAYERS = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu", "F.Paste", "B.Paste",
+LAYERS = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu", "F.Paste", "B.Paste",
           "F.Silkscreen", "B.Silkscreen", "F.Mask", "B.Mask", "Edge.Cuts"]
 
 

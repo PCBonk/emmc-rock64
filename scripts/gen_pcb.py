@@ -3,13 +3,14 @@
 done by Freerouting (see route.sh), and the result re-imported by finish_pcb.py.
 
 Geometry (board-relative, mm, origin = board centre, +y down):
-  board 13.0 x 11.75 (y -6.0..+5.75), 6 layers, 0.8 mm (JLC 6-layer)
-  JLC rules used: track/space 0.09 min (0.1/0.15 used), via 0.15/0.25 filled+capped
-  (POFV, default on 6L), via hole-to-copper 0.2 -> no vias between 0.5mm BGA balls,
-  only via-in-pad.
-  F.Cu : eMMC BGA153 (rotated 90 deg: BGA columns 11..14 face the connector)
-  In1  : GND plane          In2 : signals (+GND fill)
-  In3  : VCCQ 1V8 plane     In4 : VCC 3V3 plane
+  board 13.0 x 11.75 (y -6.0..+5.75), 4 layers, 0.8 mm (JLC 4-layer)
+  JLC rules used: track/space 0.09 min (0.1/0.15 used), standard via 0.3/0.45 tented,
+  via hole-to-copper 0.2. No via-in-pad (no filled/capped vias needed): the BGA fans
+  out on F.Cu (dog-bone) to vias in empty grid sites; the NC pads next to used balls
+  are removed from the footprint (see gen_lib.py) and vias are kept out of their sites.
+  F.Cu : eMMC BGA153 (rotated 90 deg: BGA columns 11..14 face the connector), fan-out
+  In1  : GND plane
+  In2  : signals + VCC/VCCQ (+GND fill)
   B.Cu : GB042-34S-H10 socket + 0603 passives, signals, GND fill
 """
 import os
@@ -21,18 +22,22 @@ from pcbnew import FromMM, VECTOR2I_MM
 
 sys.path.insert(0, os.path.dirname(__file__))
 from design import CONN_PINS, EMMC_SIGNALS, EMMC_POWER, PASSIVES  # noqa: E402
+import gen_lib  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 PCB = os.path.join(ROOT, "emmc-rock64.kicad_pcb")
 SCH = os.path.join(ROOT, "emmc-rock64.kicad_sch")
 KFP = "/usr/share/kicad/footprints"
+STOCK_BALLS = re.findall(r'\(pad "([A-Z]+\d+)"', open(
+    f"{KFP}/Package_BGA.pretty/LFBGA-153_11.5x13mm_Layout14x14_P0.5mm.kicad_mod").read())
 
 CX, CY = 100.0, 100.0          # board centre on the sheet
 BX0, BX1 = -6.5, 6.5           # board outline (relative)
 BY0, BY1 = -6.0, 5.75
-VIA_D, VIA_DRILL = 0.25, 0.15  # JLC 6-layer minimum (via-in-pad, POFV)
+VIA_D, VIA_DRILL = 0.45, 0.3   # JLC standard via, no extra cost, tented
 CONN_YC = -3.65                # connector centre: inner pads clear of ball H10/J10 vias
 BAR_Y = -3.2                   # B.Cu GND bar between the connector rows
+OUTER_VIA_Y = -4.45            # vias of the outer-row signal pins (between pads and bar)
 
 
 def P(x, y):
@@ -100,6 +105,25 @@ class Builder:
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         self.b.Add(z)
 
+    def via_keepout(self, x, y, r):
+        """Rule area forbidding vias in a small square around (x, y), all layers."""
+        z = pcbnew.ZONE(self.b)
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowVias(True)
+        z.SetDoNotAllowTracks(False)
+        z.SetDoNotAllowZoneFills(False)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowFootprints(False)
+        ls = pcbnew.LSET()
+        for lay in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+            ls.AddLayer(lay)
+        z.SetLayerSet(ls)
+        ol = z.Outline()
+        ol.NewOutline()
+        for dx, dy in ((-r, -r), (r, -r), (r, r), (-r, r)):
+            ol.Append(FromMM(CX + x + dx), FromMM(CY + y + dy))
+        self.b.Add(z)
+
     def footprint(self, lib, name, ref, value, x, y, rot, bottom=False, nick=None, lcsc=None, mpn=None):
         fp = pcbnew.FootprintLoad(lib, name)
         fp.SetFPID(pcbnew.LIB_ID(nick, name))
@@ -126,7 +150,7 @@ class Builder:
     # ---------------------------------------------------------------- board
     def setup(self):
         b = self.b
-        b.SetCopperLayerCount(6)
+        b.SetCopperLayerCount(4)
         ds = b.GetDesignSettings()
         ds.SetBoardThickness(FromMM(0.8))
         ds.m_TrackMinWidth = FromMM(0.09)
@@ -139,12 +163,19 @@ class Builder:
         ds.m_CopperEdgeClearance = FromMM(0.25)
         ds.m_SolderMaskMinWidth = FromMM(0.0)
         nc = ds.m_NetSettings.GetDefaultNetclass()
-        nc.SetClearance(FromMM(0.15))   # >= via hole-to-copper 0.2 for 0.25/0.15 vias
+        nc.SetClearance(FromMM(0.125))  # + 0.075 annular ring = 0.2 via hole-to-copper (JLC)
         nc.SetTrackWidth(FromMM(0.1))
         nc.SetViaDiameter(FromMM(VIA_D))
         nc.SetViaDrill(FromMM(VIA_DRILL))
-        for lay in (pcbnew.In1_Cu, pcbnew.In3_Cu, pcbnew.In4_Cu):
-            b.SetLayerType(lay, pcbnew.LT_POWER)
+        pw = pcbnew.NETCLASS("Power")
+        pw.SetClearance(FromMM(0.125))
+        pw.SetTrackWidth(FromMM(0.2))
+        pw.SetViaDiameter(FromMM(VIA_D))
+        pw.SetViaDrill(FromMM(VIA_DRILL))
+        ds.m_NetSettings.SetNetclass("Power", pw)
+        for n in ("/VCC_3V3", "/VCCQ_1V8", "/VDDI"):
+            ds.m_NetSettings.SetNetclassPatternAssignment(n, "Power")
+        b.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)
         b.SetLayerName(pcbnew.In1_Cu, "In1.Cu")
         # outline
         x0, y0, x1, y1 = BX0, BY0, BX1, BY1
@@ -215,17 +246,21 @@ class Builder:
             self.jpad[int(p.GetNumber())] = self.rel(p)
 
     def fanout(self):
-        # BGA: via-in-pad (filled + capped) for every used ball
-        for ball, net in self.netof.items():
-            self.via(*self.ball[ball], net)
-
-        # Passives: via in the pad that connects to a plane
-        planes = {"GND", "VCC_3V3", "VCCQ_1V8"}
-        for ref, fp in self.passives.items():
-            for p in fp.Pads():
-                n = p.GetNetname().lstrip("/")
-                if n in planes:
-                    self.via(*self.rel(p), n)
+        # BGA: no via-in-pad. Fan-out (F.Cu stub + via in an empty grid site) is left
+        # to the router; vias are kept out of the sites of the removed NC pads, where a
+        # ball still sits (a tented via under an unsoldered ball is avoided).
+        rows = "ABCDEFGHJKLMNP"
+        (ox, oy), (bx, by), (cx, cy) = self.ball["A3"], self.ball["B3"], self.ball["A4"]
+        for name in gen_lib.removed_nc_pads(set(STOCK_BALLS)):
+            r, c = rows.index(name[0]), int(name[1:]) - 3
+            self.via_keepout(ox + r * (bx - ox) + c * (cx - ox), oy + r * (by - oy) + c * (cy - oy), 0.2)
+        # DS (H5) is the one the router tends to leave out: pre-fan it out to the empty
+        # H4 site next to it.
+        (hx, hy), (a4x, a4y), (a5x, a5y) = self.ball["H5"], self.ball["A4"], self.ball["A5"]
+        vx, vy = hx + a4x - a5x, hy + a4y - a5y   # one column step: H5 -> H4
+        self.track(hx, hy, vx, vy, pcbnew.F_Cu, "EMMC_DS", 0.1)
+        self.via(vx, vy, "EMMC_DS")
+        # Passives: no via-in-pad either (router places vias beside the pads).
 
         # Connector GND pins -> B.Cu bar between the rows, stitched to In1 outside the
         # BGA field (no vias may sit between 0.5mm balls)
@@ -234,8 +269,14 @@ class Builder:
         for p, n in CONN_PINS.items():
             x, y = self.jpad[p]
             end = y + 0.45 if y < BAR_Y else y - 0.45
+            outer = y < BAR_Y
             if n == "GND":
-                self.track(x, end, x, BAR_Y, pcbnew.B_Cu, "GND", 0.15)
+                # outer row: thin stubs so a 0.45 via fits between two of them
+                self.track(x, end, x, BAR_Y, pcbnew.B_Cu, "GND", 0.09 if outer else 0.15)
+            elif outer and n.startswith("EMMC_"):
+                # outer-row signal pin: own via between the GND stubs, ahead of the bar
+                self.track(x, end, x, OUTER_VIA_Y, pcbnew.B_Cu, n, 0.1)
+                self.via(x, OUTER_VIA_Y, n)
         for x in (min(xs) - 0.9, max(xs) + 0.9):
             self.via(x, BAR_Y, "GND")
         # supply pin pairs on the outer row (20/21 VCCQ, 22/23 VCC): join -> via to plane
@@ -244,7 +285,6 @@ class Builder:
             vx, vy = (xa + xc) / 2, ya + 0.45 + 0.45
             self.track(xa, ya + 0.45, vx, vy, pcbnew.B_Cu, n, 0.15)
             self.track(xc, yc + 0.45, vx, vy, pcbnew.B_Cu, n, 0.15)
-            self.via(vx, vy, n)
 
     def silkscreen(self):
         """Readable references (>=0.8 mm) do not fit this 13x11.75 board: move them to
@@ -258,8 +298,6 @@ class Builder:
 
     def planes(self):
         self.zone(pcbnew.In1_Cu, "GND")
-        self.zone(pcbnew.In3_Cu, "VCCQ_1V8")
-        self.zone(pcbnew.In4_Cu, "VCC_3V3")
 
     def pours(self):
         """Signal-layer GND fills; added after routing."""

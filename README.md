@@ -12,8 +12,8 @@ vedi `docs/reference-oshpark.png`).
 
 - **Flash**: SanDisk **SDINBDG4-32G** (eMMC 5.1, 32 GB, BGA-153 11.5×13 mm, LCSC C2830394). Va bene qualsiasi eMMC JEDEC 153-ball 11.5×13.
 - **Connettore**: LS Mtron **GB042-34S-H10** (B2B 0.4 mm, 34 pin, altezza accoppiata 1.0 mm)
-- **PCB**: 13.0 × 11.75 mm, **6 strati**, 0.8 mm
-  - F.Cu: BGA · In1: GND · In2: segnali + GND · In3: piano VCCQ 1V8 · In4: piano VCC 3V3 · B.Cu: connettore, passivi, segnali
+- **PCB**: 13.0 × 11.75 mm, **4 strati**, 0.8 mm, **nessun via-in-pad** (niente via riempiti/tappati)
+  - F.Cu: BGA + fan-out · In1: piano GND · In2: segnali + VCC/VCCQ · B.Cu: connettore, passivi, segnali
 - Schema: `docs/schematic.pdf`
 
 ### Pinout connettore (lato modulo)
@@ -48,6 +48,10 @@ progetto open-source *USB3-Emmc-Reader*, ball map JEDEC 153-ball.
 - **Dimensioni 13.0 × 11.75 mm** (l'originale è 11.5 × 13): la BGA è ruotata di 90° così che le
   colonne di sfere vuote (11-14) stiano sotto il connettore; il bordo è 0.25 mm più lungo per
   rispettare le regole JLCPCB (rame ≥0.2 mm dal bordo, foro via ≥0.2 mm dal rame).
+- **Fan-out BGA senza via-in-pad**: dal footprint della BGA sono tolti i 31 pad NC adiacenti
+  alle sfere usate; le sfere escono su F.Cu (anche in diagonale tra due pad) verso via standard
+  0.3/0.45 mm nei siti vuoti della griglia. Sotto le sfere rimaste senza pad i via sono vietati
+  (rule area); restano ~90 pad NC + 33 sfere usate saldati per l'ancoraggio meccanico.
 - **Footprint connettore** derivato da quello di libreria KiCad con pad accorciati a 0.9 mm.
 - **Orientamento**: il corpo del modulo sta dal lato della fila di pin 1-17 (come sugli host
   ODROID/ROCK64 e sul lettore USB open-source). **Verificare con un modulo originale prima di
@@ -61,10 +65,10 @@ progetto open-source *USB3-Emmc-Reader*, ball map JEDEC 153-ball.
 
 1. Carica `production/emmc-rock64-gerbers.zip`
 2. Impostazioni:
-   - Layers **6**, spessore **0.8 mm**
+   - Layers **4**, spessore **0.8 mm**
    - Surface finish **ENIG** (consigliata per BGA 0.5 mm, pad 0.24 mm)
-   - Min via hole/diameter **0.15 / 0.25 mm**
-   - **Via Covering: Epoxy Filled & Capped** (via-in-pad POFV, default/gratuito da 6 strati)
+   - Min via hole/diameter **0.3 / 0.45 mm** (standard, nessun sovrapprezzo)
+   - **Via Covering: Tented** (non serve Epoxy Filled & Capped: non ci sono via nei pad)
    - Mark on PCB: **Remove Mark** (non c'è spazio per il numero d'ordine)
 3. Assemblaggio (opzionale): `production/bom-jlcpcb.csv` + `production/cpl-jlcpcb.csv`.
    - BGA sul top, connettore e passivi sul bottom → assemblaggio **doppia faccia**.
@@ -81,5 +85,5 @@ make all        # librerie → schema → PCB → autoroute → DRC/ERC → file
 ```
 
 Script in `scripts/`: `design.py` (netlist/pinout, unica fonte), `gen_lib.py`, `gen_sch.py`,
-`gen_pcb.py` (piazzamento, via-in-pad, piani), `route.py` (Freerouting + riempimenti GND),
+`gen_pcb.py` (piazzamento, fan-out, piano GND), `route.py` (Freerouting + riempimenti GND),
 `export_jlc.py` (Gerber, foratura, BOM, CPL).
