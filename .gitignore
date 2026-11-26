@@ -4,5 +4,5 @@
 fp-info-cache
 _autosave-*
 *.rpt
-production/gerbers/
+**/production/gerbers/
 __pycache__/
